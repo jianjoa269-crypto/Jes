@@ -1,0 +1,32 @@
+name: Android
+on:
+  push:
+    branches: [main, master]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Extrair ZIP, se enviado fechado
+        run: if [ -f RonromBeat.zip ]; then unzip -o RonromBeat.zip; fi
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v3
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - run: gradle assembleDebug --stacktrace
+      - run: cp app/build/outputs/apk/debug/app-debug.apk RonromBeat.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: RonromBeat-apk
+          path: RonromBeat.apk
+      - name: Publicar em Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "build-${{ github.run_number }}-${{ github.run_attempt }}" RonromBeat.apk --title "Ronrom Beat ${{ github.run_number }}" --notes "APK de debug"
